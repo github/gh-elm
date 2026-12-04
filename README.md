@@ -260,6 +260,23 @@ The environment variables use a unified `GH_SOURCE_*` / `GH_TARGET_*` scheme:
 | Source token | `GH_SOURCE_TOKEN` |
 | Target host | `GH_TARGET_HOST` |
 | Target token | `GH_TARGET_TOKEN` |
+| Target API URL override | `GH_TARGET_API_URL_OVERRIDE` |
+
+### Target API URL override
+
+The target API URL is normally derived from the target host (`tenant.ghe.com` becomes
+`api.tenant.ghe.com`). If the API is only reachable through a different hostname, for
+example a reverse proxy, set it directly. The value is used verbatim:
+
+```
+--target-api-url-override  >  GH_TARGET_API_URL_OVERRIDE  >  derived from the target host
+```
+
+`GH_TARGET_API_URL_OVERRIDE` is ignored when `--target-url` is passed, so an explicit host never
+pairs with an API URL from the environment. The override is not stored by `gh elm config`.
+
+`gh elm migration create` sends the resolved target API URL to GHES as the migration's
+target endpoint, so the GHES appliance must be able to reach it.
 
 ### Migrator PATs
 

@@ -48,11 +48,12 @@ func newMigrationCmd() *cobra.Command {
 // migration records on the target. GET /enterprise/migration/list.
 func newMigrationListCmd() *cobra.Command {
 	var (
-		statusFlag  string
-		maxResults  int
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		statusFlag           string
+		maxResults           int
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -70,7 +71,7 @@ func newMigrationListCmd() *cobra.Command {
 				return err
 			}
 
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -108,6 +109,7 @@ func newMigrationListCmd() *cobra.Command {
 	cmd.Flags().IntVar(&maxResults, "max-results", 0, "Maximum number of migrations to return (0 = all).")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output migrations as newline-delimited JSON.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 
 	return cmd
@@ -117,13 +119,14 @@ func newMigrationListCmd() *cobra.Command {
 // a migration record on the target. POST /enterprise/migration/create.
 func newMigrationCreateCmd() *cobra.Command {
 	var (
-		sourceRepoURL string
-		repository    string
-		description   string
-		exporterGUID  string
-		asJSON        bool
-		targetURL     string
-		targetToken   string
+		sourceRepoURL        string
+		repository           string
+		description          string
+		exporterGUID         string
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -135,7 +138,7 @@ func newMigrationCreateCmd() *cobra.Command {
 			"single repository is currently supported per migration.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -164,6 +167,7 @@ func newMigrationCreateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&exporterGUID, "exporter-migration-guid", "", "Optional exporter-minted UUID correlating this migration with exporter-side records.")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output the API's raw JSON response instead of human-readable text.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("source-repository-url")
 	_ = cmd.MarkFlagRequired("repository")
@@ -176,10 +180,11 @@ func newMigrationCreateCmd() *cobra.Command {
 // GET /enterprise/migration/{id}/status.
 func newMigrationStatusCmd() *cobra.Command {
 	var (
-		migrationID int64
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		migrationID          int64
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -192,7 +197,7 @@ func newMigrationStatusCmd() *cobra.Command {
 			if err := requirePositiveMigrationID(migrationID); err != nil {
 				return err
 			}
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -214,6 +219,7 @@ func newMigrationStatusCmd() *cobra.Command {
 			"ID, not the source migration UUID; use gh elm migration lookup-target-id to resolve it.")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output the migration as JSON.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("migration-id")
 
@@ -224,9 +230,10 @@ func newMigrationStatusCmd() *cobra.Command {
 // migration on the target. POST /enterprise/migration/{id}/pause.
 func newMigrationPauseCmd() *cobra.Command {
 	var (
-		migrationID int64
-		targetURL   string
-		targetToken string
+		migrationID          int64
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -238,7 +245,7 @@ func newMigrationPauseCmd() *cobra.Command {
 			if err := requirePositiveMigrationID(migrationID); err != nil {
 				return err
 			}
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -255,6 +262,7 @@ func newMigrationPauseCmd() *cobra.Command {
 		"Target migration ID to pause (required). This is the numeric target-side ID, not "+
 			"the source migration UUID; use gh elm migration lookup-target-id to resolve it.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("migration-id")
 
@@ -265,9 +273,10 @@ func newMigrationPauseCmd() *cobra.Command {
 // a paused migration on the target. POST /enterprise/migration/{id}/resume.
 func newMigrationResumeCmd() *cobra.Command {
 	var (
-		migrationID int64
-		targetURL   string
-		targetToken string
+		migrationID          int64
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -279,7 +288,7 @@ func newMigrationResumeCmd() *cobra.Command {
 			if err := requirePositiveMigrationID(migrationID); err != nil {
 				return err
 			}
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -296,6 +305,7 @@ func newMigrationResumeCmd() *cobra.Command {
 		"Target migration ID to resume (required). This is the numeric target-side ID, not "+
 			"the source migration UUID; use gh elm migration lookup-target-id to resolve it.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("migration-id")
 
@@ -306,9 +316,10 @@ func newMigrationResumeCmd() *cobra.Command {
 // migration on the target. POST /enterprise/migration/{id}/abort.
 func newMigrationAbortCmd() *cobra.Command {
 	var (
-		migrationID int64
-		targetURL   string
-		targetToken string
+		migrationID          int64
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -323,7 +334,7 @@ func newMigrationAbortCmd() *cobra.Command {
 			if err := requirePositiveMigrationID(migrationID); err != nil {
 				return err
 			}
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -340,6 +351,7 @@ func newMigrationAbortCmd() *cobra.Command {
 		"Target migration ID to abort (required). This is the numeric target-side ID, not "+
 			"the source migration UUID; use gh elm migration lookup-target-id to resolve it.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("migration-id")
 

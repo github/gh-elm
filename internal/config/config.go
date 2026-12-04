@@ -27,6 +27,8 @@ const (
 	// EnvTargetToken is an environment variable name, not a credential.
 	// #nosec G101
 	EnvTargetToken = "GH_TARGET_TOKEN"
+	// EnvTargetAPIURLOverride overrides the target API base URL, used verbatim.
+	EnvTargetAPIURLOverride = "GH_TARGET_API_URL_OVERRIDE"
 )
 
 // Config is gh-elm's persisted, non-secret configuration.

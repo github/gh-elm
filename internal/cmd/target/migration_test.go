@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -422,4 +423,17 @@ func assertCustomerTransition(t *testing.T, body map[string]any) string {
 	require.True(t, ok, "operation_id must be a string")
 	require.NoError(t, uuid.Validate(operationID))
 	return operationID
+}
+
+func TestTargetAPIURLOverrideFlagMatchesTargetURL(t *testing.T) {
+	var walk func(*cobra.Command)
+	walk = func(c *cobra.Command) {
+		if c.LocalFlags().Lookup("target-url") != nil {
+			assert.NotNil(t, c.LocalFlags().Lookup("target-api-url-override"), "%s has --target-url but not --target-api-url-override", c.CommandPath())
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(NewCommand())
 }

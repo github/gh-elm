@@ -4,7 +4,7 @@
 //	explicit flag  >  environment variable  >  stored config/credentials
 //
 // The environment variables (GH_SOURCE_HOST/GH_SOURCE_TOKEN,
-// GH_TARGET_HOST/GH_TARGET_TOKEN) are a working override so scripts and CI can
+// GH_TARGET_HOST/GH_TARGET_TOKEN/GH_TARGET_API_URL_OVERRIDE) are a working override so scripts and CI can
 // bypass `gh elm config` entirely.
 package endpoints
 
@@ -61,9 +61,24 @@ func (r *Resolver) Source(flagURL, flagToken string) (Endpoint, error) {
 // highest precedence; pass "" when they are not set. The resolved URL accepts
 // either the target web hostname or its api. hostname.
 func (r *Resolver) Target(flagURL, flagToken string) (Endpoint, error) {
+	return r.TargetWithAPIURLOverride(flagURL, "", flagToken)
+}
+
+// TargetWithAPIURLOverride is Target with an API base URL override, used verbatim (for
+// example a proxy). The override is flagAPIURLOverride, or GH_TARGET_API_URL_OVERRIDE when no
+// --target-url is passed, so an explicit host never uses the environment's API URL.
+func (r *Resolver) TargetWithAPIURLOverride(flagURL, flagAPIURLOverride, flagToken string) (Endpoint, error) {
 	ep, err := r.resolve(flagURL, flagToken, config.EnvTargetURL, config.EnvTargetToken, r.cfg.TargetURL, creds.TargetToken)
 	if err != nil {
 		return ep, err
+	}
+	apiURL := flagAPIURLOverride
+	if apiURL == "" && flagURL == "" {
+		apiURL = os.Getenv(config.EnvTargetAPIURLOverride)
+	}
+	if apiURL = normalizeBaseURL(apiURL); apiURL != "" {
+		ep.URL = apiURL
+		return ep, nil
 	}
 	ep.URL = NormalizeTargetAPIURL(ep.URL)
 	return ep, nil

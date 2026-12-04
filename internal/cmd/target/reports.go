@@ -41,12 +41,13 @@ func newReportCmd() *cobra.Command {
 // report for a migration. POST /enterprise/migration/:id/reports.
 func newReportRequestCmd() *cobra.Command {
 	var (
-		migration   targetMigrationIDOptions
-		stageFlag   string
-		stateFlag   string
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		migration            targetMigrationIDOptions
+		stageFlag            string
+		stateFlag            string
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -76,7 +77,7 @@ func newReportRequestCmd() *cobra.Command {
 				return err
 			}
 
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -94,6 +95,7 @@ func newReportRequestCmd() *cobra.Command {
 	cmd.Flags().StringVar(&stateFlag, "state", "all", "Node states the report should cover: migrated, unmigrated, or all.")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output the API's formatted JSON response instead of human-readable text.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("stage")
 
@@ -111,11 +113,12 @@ func newReportCreateCmd() *cobra.Command {
 // status of a node report. GET /enterprise/migration/:id/reports/status.
 func newReportStatusCmd() *cobra.Command {
 	var (
-		migration   targetMigrationIDOptions
-		stageFlag   string
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		migration            targetMigrationIDOptions
+		stageFlag            string
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -138,7 +141,7 @@ func newReportStatusCmd() *cobra.Command {
 				return err
 			}
 
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -155,6 +158,7 @@ func newReportStatusCmd() *cobra.Command {
 	cmd.Flags().StringVar(&stageFlag, "stage", "", "Migration stage of the report: backfill or live-update (required).")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output the API's formatted JSON response instead of human-readable text.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("stage")
 
@@ -165,11 +169,12 @@ func newReportStatusCmd() *cobra.Command {
 // signed download URL for a finished report. GET /enterprise/migration/:id/reports/url.
 func newReportURLCmd() *cobra.Command {
 	var (
-		migration   targetMigrationIDOptions
-		stageFlag   string
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		migration            targetMigrationIDOptions
+		stageFlag            string
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -194,7 +199,7 @@ func newReportURLCmd() *cobra.Command {
 				return err
 			}
 
-			client, targetURLResolved, err := targetClient(targetURL, targetToken)
+			client, targetURLResolved, err := targetClient(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -211,6 +216,7 @@ func newReportURLCmd() *cobra.Command {
 	cmd.Flags().StringVar(&stageFlag, "stage", "", "Migration stage of the report: backfill or live-update (required).")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output the API's formatted JSON response instead of human-readable text.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.MarkFlagRequired("stage")
 
@@ -220,12 +226,12 @@ func newReportURLCmd() *cobra.Command {
 // targetClient resolves the target endpoint (flags override env override stored
 // config) and returns a ready client plus the resolved base URL for error
 // messages.
-func targetClient(targetURL, targetToken string) (*elmapi.Client, string, error) {
+func targetClient(targetURL, targetAPIURLOverride, targetToken string) (*elmapi.Client, string, error) {
 	resolver, err := endpoints.NewResolver()
 	if err != nil {
 		return nil, "", err
 	}
-	ep, err := resolver.Target(targetURL, targetToken)
+	ep, err := resolver.TargetWithAPIURLOverride(targetURL, targetAPIURLOverride, targetToken)
 	if err != nil {
 		return nil, "", err
 	}
