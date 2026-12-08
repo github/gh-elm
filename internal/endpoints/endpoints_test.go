@@ -144,3 +144,37 @@ func TestTargetNormalizesTrailingBackslash(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.target.example.com", ep.URL)
 }
+
+func TestTargetAPIURLOverridePrecedence(t *testing.T) {
+	r := newTestResolver(t)
+	r.cfg.TargetURL = "https://tenant.example.com"
+	t.Setenv(config.EnvTargetToken, "tok")
+
+	cases := []struct {
+		name, env, flagURL, flagAPIURLOverride, want string
+	}{
+		{"derived when nothing is set", "", "", "", "https://api.tenant.example.com"},
+		{"env used verbatim", "https://proxy-api.example.net/", "", "", "https://proxy-api.example.net"},
+		{"flag wins over env", "https://proxy-api.example.net", "", "https://flag-api.example.net", "https://flag-api.example.net"},
+		{"explicit host ignores env", "https://proxy-api.example.net", "https://other.example.com", "", "https://api.other.example.com"},
+		{"explicit host with flag API URL", "https://proxy-api.example.net", "https://other.example.com", "https://flag-api.example.net", "https://flag-api.example.net"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(config.EnvTargetAPIURLOverride, tc.env)
+			ep, err := r.TargetWithAPIURLOverride(tc.flagURL, tc.flagAPIURLOverride, "")
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, ep.URL)
+		})
+	}
+}
+
+func TestTargetAppliesEnvAPIURLOverride(t *testing.T) {
+	r := newTestResolver(t)
+	r.cfg.TargetURL = "https://tenant.example.com"
+	t.Setenv(config.EnvTargetAPIURLOverride, "https://proxy-api.example.net")
+
+	ep, err := r.Target("", "")
+	require.NoError(t, err)
+	assert.Equal(t, "https://proxy-api.example.net", ep.URL, "callers without a flag, such as migration create, use the env override")
+}

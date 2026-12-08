@@ -177,6 +177,7 @@ func integrationEnvironment(t *testing.T, overrides map[string]string) []string 
 		"GH_SOURCE_TOKEN",
 		"GH_TARGET_HOST",
 		"GH_TARGET_TOKEN",
+		"GH_TARGET_API_URL_OVERRIDE",
 		"GH_ELM_CONFIG_DIR",
 		"GH_ELM_CREDENTIAL_STORE",
 		"GH_CONFIG_DIR",

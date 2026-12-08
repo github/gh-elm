@@ -22,14 +22,15 @@ import (
 // migration nodes — GET /enterprise/migration/:id/nodes.
 func newResourcesCmd() *cobra.Command {
 	var (
-		migration   targetMigrationIDOptions
-		repository  string
-		originFlag  string
-		stateFlag   string
-		maxResults  int
-		asJSON      bool
-		targetURL   string
-		targetToken string
+		migration            targetMigrationIDOptions
+		repository           string
+		originFlag           string
+		stateFlag            string
+		maxResults           int
+		asJSON               bool
+		targetURL            string
+		targetAPIURLOverride string
+		targetToken          string
 	)
 
 	cmd := &cobra.Command{
@@ -88,7 +89,7 @@ func newResourcesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ep, err := resolver.Target(targetURL, targetToken)
+			ep, err := resolver.TargetWithAPIURLOverride(targetURL, targetAPIURLOverride, targetToken)
 			if err != nil {
 				return err
 			}
@@ -147,6 +148,7 @@ func newResourcesCmd() *cobra.Command {
 	cmd.Flags().IntVar(&maxResults, "max-results", 0, "Maximum number of resources to return (0 = all).")
 	cmd.Flags().BoolVarP(&asJSON, "json", "j", false, "Output resources as newline-delimited JSON.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURLOverride, "target-api-url-override", "", "Custom URL used verbatim instead of the derived target API URL.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	return cmd
 }
